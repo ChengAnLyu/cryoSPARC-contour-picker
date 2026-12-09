@@ -16,7 +16,7 @@ def build(destination: Path | None = None) -> Path:
     names = ("cryolo_onnx", "application_icon", "capsid_prior", "carbon_support", "capsid", "recognition", "runtime_management", "cryolo_recognition", "detector_selection", "execution", "desktop", "manual_sampling", "micrograph_navigation", "screen_overlay", "screen_app", "app")
     sections = [
         '#!/usr/bin/env python3\n',
-        '"""SARU Picker 3.0.0: direct screen contours and four detection profiles.\n',
+        '"""SARU Picker 3.0.1: direct screen contours and four detection profiles.\n',
         'Generated from the companion tested modules. Run python main.py --help.\n',
         '"""\nfrom __future__ import annotations\n\n_SARU_STANDALONE = True\n\n',
     ]

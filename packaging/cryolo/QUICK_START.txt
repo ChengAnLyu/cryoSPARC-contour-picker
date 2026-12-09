@@ -1,10 +1,12 @@
-SARU Picker 3.0.0 — four profiles, offline inference
+SARU Picker 3.0.1 — four profiles, offline inference
 
-1. Extract the delivered installer and model files into the same folder.
-   If supplied as two ZIPs, extract both into the same destination and open
-   their shared SARU-Picker-3.0.0 folder. Keep cryolo-capsids.onnx,
-   cryolo-config.json, capsid-profile.json and the icons beside
-   SARU-Picker-Setup-3.0.0-win64.exe, then run Setup.
+1. Close SARU Picker. Extract the 3.0.1 installer ZIP and run
+   SARU-Picker-Setup-3.0.1-win64.exe using the existing installation folder.
+   Installed private ONNX models, the appearance profile and settings are
+   retained. No new model files or training are required for this update.
+   For a new installation, reuse the 3.0.0 models bundle: keep its
+   cryolo-capsids.onnx, cryolo-config.json, capsid-profile.json and icons beside
+   the new Setup executable before running it.
 2. Launch SARU Picker 3.0. No internet connection, Python selection, runtime
    installation or repair step is needed.
 3. Choose a Detection profile in Advanced:
@@ -27,8 +29,7 @@ crYOLO predicts boxes. Image-based processing refines them into contours;
 these are not guaranteed biological boundaries. crYOLO box/point prompts
 select detections. SAM profiles retain SAM interactive segmentation.
 
-This offline update retains version 3.0.0 and upgrades the previous 3.0 edition
-in place. Setup no longer prepares a separate crYOLO runtime. It removes old
+Version 3.0.1 upgrades the previous 3.0 edition in place. Setup no longer prepares a separate crYOLO runtime. It removes old
 owned runtime installer helpers; the old private Python environment is left
 untouched and is no longer needed for normal detection. Global Python, PATH
 and the separate legacy SAM 2.9 installation remain unchanged. The internal
@@ -57,9 +58,9 @@ Portable alternative
   do not run inside the ZIP. This also works offline.
 
 Model provenance
-  This application update exports existing trained weights; it does not claim
-  a new training run. The supplied model record identifies training and export
-  hashes and numerical checks. Public Windows checks use synthetic models to
+  This application update reuses the existing trained weights and ONNX export;
+  it does not retrain or re-export the detector. The supplied model record
+  identifies training and export hashes and numerical checks. Public Windows checks use synthetic models to
   exercise real inference and positive contours, not assess capsid accuracy.
   Stock crYOLO software and general pretrained weights are not redistributed.
   Third-party license notices are included under _internal/licenses.
@@ -70,4 +71,9 @@ or against the old reference before Down. Marker redraws can continue without
 stopping the run. Pause, Escape, target-window and click-area checks remain.
 After Down, the app still waits for a different, stable micrograph. Semi-auto
 and recognition alignment checks are unchanged. Existing offline models can
-be reused; this is an application-only update, still version 3.0.0.
+be reused; version 3.0.1 includes this earlier correction.
+
+MANUAL EMPTY-GESTURE CORRECTION (9 December 2026)
+Releasing an empty, point or straight-line contour sends no picks and leaves
+picking enabled for the next stroke. A contour with no available pick positions
+is also skipped. Escape and actual picking errors retain their stop behavior.

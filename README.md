@@ -1,10 +1,10 @@
-# SARU Picker 3.0.0
+# SARU Picker 3.0.1
 
 SARU Picker works directly over the cryoSPARC screen. cryoSPARC remains the image viewer, with its existing layout and controls. A compact, always-on-top **SARU PICKER** panel selects manual, semi-auto, or auto mode.
 
 ## Windows application — four detection profiles
 
-The corrected **3.0.0** application includes the three existing SAM-based detection profiles plus the trained crYOLO detector in one **Detection profile** selector:
+The **3.0.1** application includes the three existing SAM-based detection profiles plus the trained crYOLO detector in one **Detection profile** selector:
 
 | Choice | Detection behavior |
 | --- | --- |
@@ -15,9 +15,11 @@ The corrected **3.0.0** application includes the three existing SAM-based detect
 
 The first three profiles use the bundled SAM ViT-B checkpoint. The fourth uses the supplied private crYOLO checkpoint. These are four detection choices, not four SAM architectures. The default remains `capsid`; choosing another profile is remembered. Model files remain separate so switching profiles does not load one backend's weights into the other.
 
-Download both private release archives: **SARU-Picker-Windows-CPU-3.0.0.zip** (installer) and **SARU-Picker-Models-3.0.0.zip** (trained model files). Extract both into the **same folder**, keeping the ONNX, JSON and icon files beside **SARU-Picker-Setup-3.0.0-win64.exe**, then run Setup. The two archives keep each download below the 512 MiB file limit. Setup includes the SAM runtime/checkpoint and ONNX Runtime CPU, and copies the private crYOLO model and learned appearance profile. **Installation and prediction need no runtime download, Python selection or Repair step.** Download the updated models ZIP as well: this edition uses `cryolo-capsids.onnx` instead of the earlier H5 sidecar.
+To update an existing **3.0** installation, close SARU Picker, extract **SARU-Picker-Windows-CPU-3.0.1.zip**, and run **SARU-Picker-Setup-3.0.1-win64.exe** using the existing installation folder. The installer retains installed private ONNX models, the learned appearance profile and saved settings. It includes the SAM checkpoint and CPU inference runtimes; no model download or retraining is needed for this correction.
 
-This installer upgrades the earlier 3.0.0 crYOLO-only package using the same installation identity and directory. The application now has a neutral SARU Picker title and all four profile choices. Screen capture, manual drawing, contour refinement, spacing, click delay, carbon checks, minimum contour area and micrograph navigation retain their existing behavior.
+For a new installation, reuse the **SARU-Picker-Models-3.0.0.zip** model bundle: place `cryolo-capsids.onnx`, `cryolo-config.json`, `capsid-profile.json` and the supplied icons beside the new Setup executable before running it. Installation and prediction work offline.
+
+Version **3.0.1** fixes manual gestures that enclose no area or produce no pick positions. Releasing an empty, point or straight-line contour sends no picks and leaves picking enabled for the next contour. The four detection profiles and trained models are unchanged.
 
 The model-path correction also finds the installed ONNX model when saved settings still point to an old `cryolo-capsids.h5` in another folder. Its learned appearance profile is resolved beside the effective ONNX model. Install over the existing application to retain installed models. If the offline model has never been installed, extract the models ZIP beside Setup and rerun it; no Python selection or runtime repair is required.
 
@@ -124,4 +126,4 @@ python main.py --smoke-test --report smoke.json
 
 Diagnostics checks metadata. The smoke test performs real inference and requires the model and appearance profile. Windows build checks exercise native controls and overlays at four text scales, the four-profile selector, frozen version/backend metadata, installer sidecar copying and uninstall. A synthetic ONNX network tests the installed application’s prediction and contour pipeline with network access blocked. These checks establish installation and inference operation; private biological accuracy comes from the supplied model evaluation record.
 
-Unified settings are kept in the SARU Picker user-data directory. The installed launcher records startup and native-fault information under `%LOCALAPPDATA%\SARU_Picker_crYOLO` on Windows. An old legacy runtime may remain there but is not used by ONNX inference. Historical SAM packaging files remain in `packaging/`; use `packaging/cryolo/build.ps1` for the 3.0.0 release.
+Unified settings are kept in the SARU Picker user-data directory. The installed launcher records startup and native-fault information under `%LOCALAPPDATA%\SARU_Picker_crYOLO` on Windows. An old legacy runtime may remain there but is not used by ONNX inference. Historical SAM packaging files remain in `packaging/`; use `packaging/cryolo/build.ps1` for the 3.0.1 release.

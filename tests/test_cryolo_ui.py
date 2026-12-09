@@ -82,7 +82,7 @@ def test_primary_and_compatibility_launchers_restore_sam_capsid_default():
             args = run.call_args.args[0]
             assert (args.detection_profile, args.backend, args.automatic_profile) == ("capsid", "sam", "capsid")
             assert args.min_capsid_area == 3500
-        assert app.APP_VERSION == "3.0.0"
+        assert app.APP_VERSION == "3.0.1"
 
 
 @pytest.mark.parametrize("choice,backend,profile", [

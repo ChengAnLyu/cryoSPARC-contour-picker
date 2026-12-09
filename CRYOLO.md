@@ -1,6 +1,6 @@
-# SARU Picker 3.0.0 — fourth detection profile
+# SARU Picker 3.0.1 — fourth detection profile
 
-The corrected version 3.0.0 runs the trained crYOLO 1.9.9 network as the fourth detection profile
+Version 3.0.1 runs the trained crYOLO 1.9.9 network as the fourth detection profile
 alongside the existing SAM-based capsid, capsid-learned and generic choices. It keeps
 the 2.9.0 screen capture, manual contours, selection overlays, grid sampling,
 click delay, cancellation and micrograph navigation. All four detection profiles
@@ -16,7 +16,7 @@ Box/point prompts select crYOLO detections. They cannot make crYOLO segment an
 object it missed; manual drawing remains available. Object confidence is kept
 separate from mask IoU and is not presented as a calibrated capsid probability.
 
-## Run version 3.0.0
+## Run version 3.0.1
 
 Install the GUI requirements in Python 3.12, including ONNX Runtime CPU:
 
@@ -32,8 +32,9 @@ is required for ONNX inference. Unified settings remember separate SAM and
 crYOLO paths. The default remains SAM `capsid`; `main_cryolo.py` is a compatibility
 shortcut selecting crYOLO.
 
-The Windows release has an installer ZIP and a trained-model ZIP. Download the
-updated versions of both, extract them into the same folder, and keep the ONNX,
+For an existing 3.0 installation, close the app and run the 3.0.1 installer in
+the same folder; installed model files and settings are retained. A fresh
+installation can reuse the unchanged 3.0.0 model bundle by placing its ONNX,
 profile and icon sidecars beside Setup. Installation and prediction work offline.
 The application bundles ONNX Runtime CPU and starts inference in a cancellable
 child process. It does not install Python 3.7, TensorFlow or crYOLO, and has no
@@ -169,3 +170,11 @@ crYOLO configuration separate. The CPU inference runtime is bundled. Private mod
 beside Setup. See [the packaging notes](packaging/cryolo/README.md) for the
 build procedure. The private release record identifies the actual successful
 3.0.0 build commit, artifact hashes and trained-model integration checks.
+
+## Version 3.0.1 manual correction
+
+Empty, point or straight-line manual gestures send no picks and leave picking
+enabled for the next contour. This application correction reuses the existing
+SAM checkpoint, crYOLO ONNX model and learned appearance profile. The current
+installer is `SARU-Picker-Setup-3.0.1-win64.exe`; the 3.0.0 integration record
+above remains historical model provenance.

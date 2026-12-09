@@ -98,11 +98,30 @@ class OriginalGridTests(unittest.TestCase):
 class ManualValidationTests(unittest.TestCase):
     contour = [(0, 0), (500, 0), (500, 400), (0, 400)]
 
+    def test_empty_and_zero_area_strokes_return_no_pick_positions(self):
+        strokes = [[], np.empty((0, 2), np.int32), [(1, 2)], [(1, 2), (3, 4)],
+                   [(0, 0), (1, 1), (2, 2)], [(3, 3)] * 4,
+                   [(0, 5), (12, 5), (3, 5), (0, 5)],
+                   [(5, 0), (5, 12), (5, 3), (5, 0)]]
+        for points in strokes:
+            with self.subTest(points=points):
+                actual = legacy_contour_points(points, 13)
+                self.assertEqual(actual.shape, (0, 2))
+                self.assertEqual(actual.dtype, np.int32)
+
+    def test_empty_strokes_still_honor_stop_and_invalid_settings(self):
+        for points in ([], [(3, 3)] * 3, [(0, 0), (1, 1), (2, 2)]):
+            with self.subTest(points=points):
+                with self.assertRaises(CancelledOperation):
+                    legacy_contour_points(points, 13, cancel=lambda: True)
+                with self.assertRaises(ValueError):
+                    legacy_contour_points(points, 0)
+                with self.assertRaises(ValueError):
+                    legacy_contour_points(points, 13, max_points=0)
+
     def test_invalid_contours_are_rejected(self):
-        invalid = [None, [], [(1, 2)], [(1, 2), (3, 4)],
+        invalid = [None, [[], []], [(math.nan, 0)], [(0, math.inf), (1, 1)],
                    [1, 2, 3], [(0, 0), (3, 0), (3,)],
-                   [(0, 0), (1, 1), (2, 2)],
-                   [(3, 3), (3, 3), (3, 3)],
                    [(0, 0), (math.inf, 0), (0, 3)],
                    [(0, 0), (3, 0), (0, math.nan)],
                    [(0, 0), (3 + 1j, 0), (0, 3)],

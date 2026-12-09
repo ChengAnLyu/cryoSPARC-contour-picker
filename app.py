@@ -53,7 +53,7 @@ from detector_selection import (DETECTION_PROFILES, canonical_detection_profile,
 from screen_overlay import TRANSPARENT_RGB, control_panel_bounds, verify_screen_overlay
 
 APP_LOG = logging.getLogger("saru_picker")
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.0.1"
 DEFAULT_CHECKPOINT = "sam_vit_b_01ec64.pth"
 DEFAULT_CRYOLO_CHECKPOINT = "cryolo-capsids.onnx"
 ACTIVE_BACKEND = "sam"
@@ -1773,7 +1773,7 @@ class PickerApp:
     def _build_ui(self):
         tk, ttk, root = self.tk, self.ttk, self.root
         is_cryolo = getattr(self.args, "backend", "sam") == "cryolo"
-        root.title("SARU Picker 3.0.0 — review masks, then pick")
+        root.title("SARU Picker 3.0.1 — review masks, then pick")
         root.geometry("1280x900")
         root.minsize(1040, 760)
         root.columnconfigure(1, weight=1)
@@ -1793,7 +1793,7 @@ class PickerApp:
         right.grid(row=0, column=1, sticky="nsew")
         right.columnconfigure(0, weight=1)
         right.rowconfigure(1, weight=1)
-        ttk.Label(controls, text="SARU PICKER 3.0.0", font=("Arial", 17, "bold")).pack(anchor="w")
+        ttk.Label(controls, text="SARU PICKER 3.0.1", font=("Arial", 17, "bold")).pack(anchor="w")
         ttk.Label(controls, text="Capture • segment • review • pick").pack(anchor="w", pady=(0, 8))
         source = ttk.LabelFrame(controls, text="1. Image", padding=7)
         source.pack(fill="x", pady=4)
@@ -2669,7 +2669,7 @@ class PickerArgumentParser(argparse.ArgumentParser):
 
 
 def build_parser():
-    parser = PickerArgumentParser(description="SARU Picker 3.0.0: manual and model-assisted picking directly over cryoSPARC.")
+    parser = PickerArgumentParser(description="SARU Picker 3.0.1: manual and model-assisted picking directly over cryoSPARC.")
     parser.add_argument("--review", action="store_true", help="Open the optional snapshot review editor instead of the screen overlay.")
     parser.add_argument("--image", help="Open an image in the optional offline review editor.")
     parser.add_argument("--backend", choices=("sam", "cryolo"), default=None,

@@ -9,7 +9,7 @@ $BuildDirectory = Join-Path $ProjectRoot "build\cryolo"
 $ArtifactDirectory = Join-Path $ProjectRoot "artifacts\cryolo"
 $Venv = Join-Path $ProjectRoot ".build-venv-cryolo"
 $BuildPython = Join-Path $Venv "Scripts\python.exe"
-$Version = "3.0.0"
+$Version = "3.0.1"
 $Manifest = Get-Content (Join-Path $ProjectRoot 'packaging\model-manifest.json') -Raw | ConvertFrom-Json
 function Invoke-Checked {
     param([string]$Program, [string[]]$Arguments)
@@ -45,7 +45,7 @@ function Invoke-Diagnostics {
     if ($Data.backend -ne "sam") { throw "The default detector must remain SAM capsid." }
     $FileInfo = (Get-Item -LiteralPath $Executable).VersionInfo
     if ($FileInfo.FileVersion -ne $Version -or $FileInfo.ProductVersion -ne $Version -or
-        $FileInfo.FileMajorPart -ne 3 -or $FileInfo.FileMinorPart -ne 0 -or $FileInfo.FileBuildPart -ne 0 -or
+        $FileInfo.FileMajorPart -ne 3 -or $FileInfo.FileMinorPart -ne 0 -or $FileInfo.FileBuildPart -ne 1 -or
         $FileInfo.ProductName -ne 'SARU Picker') {
         throw "Executable Windows metadata does not identify SARU Picker $Version."
     }

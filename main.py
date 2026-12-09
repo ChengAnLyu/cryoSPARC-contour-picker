@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SARU Picker 3.0.0: direct screen contours and four detection profiles.
+"""SARU Picker 3.0.1: direct screen contours and four detection profiles.
 Generated from the companion tested modules. Run python main.py --help.
 """
 from __future__ import annotations
@@ -4729,8 +4729,9 @@ def legacy_contour_points(points, spacing: int, max_points: int = 10_000,
     original slider uses 5–25. No boundary inset or image-mask rasterization is
     applied. Self-intersecting traces retain the original even/odd fill rule.
 
-    Malformed or collinear contours, an exceeded ``max_points``, or excessive
-    bounding-box work raise ValueError. Nothing is silently truncated. A true
+    Empty, short, point-like and collinear contours return an empty array.
+    Malformed coordinates, an exceeded ``max_points``, or excessive bounding-box
+    work raise ValueError. Nothing is silently truncated. A true
     ``cancel()`` raises execution.CancelledOperation, allowing TaskRunner to
     discard the entire request without publishing partial pick positions.
 
@@ -4753,10 +4754,12 @@ def legacy_contour_points(points, spacing: int, max_points: int = 10_000,
     try:
         vertices = np.asarray(points)
     except (TypeError, ValueError) as exc:
-        raise ValueError("A manual contour needs at least three finite numeric (x,y) points.") from exc
-    if (vertices.ndim != 2 or vertices.shape[1:] != (2,) or len(vertices) < 3
+        raise ValueError("Manual contour coordinates must be finite numeric (x,y) points.") from exc
+    if vertices.shape == (0,):
+        vertices = vertices.reshape((0, 2))
+    if (vertices.ndim != 2 or vertices.shape[1:] != (2,)
             or vertices.dtype.kind not in "iuf"):
-        raise ValueError("A manual contour needs at least three finite numeric (x,y) points.")
+        raise ValueError("Manual contour coordinates must be finite numeric (x,y) points.")
     if len(vertices) > _MANUAL_MAX_VERTICES:
         raise ValueError("The manual contour has too many vertices; draw a shorter contour.")
     with np.errstate(over="ignore", invalid="ignore"):
@@ -4766,16 +4769,24 @@ def legacy_contour_points(points, spacing: int, max_points: int = 10_000,
             or (vertices > integer_limit).any()):
         raise ValueError("Manual contour coordinates must be finite and fit signed 32-bit screen coordinates.")
 
+    # An ordinary click or incomplete stroke requests no automatic picks.
+    # It must not become a worker error that switches Disable Picking on.
+    if len(vertices) < 3:
+        _manual_check_cancel(cancel)
+        return np.empty((0, 2), dtype=np.int32)
+
     # A signed polygon area would incorrectly reject a valid figure-eight or
-    # bow-tie trace. Reject only a genuinely collinear/point-like contour.
+    # bow-tie trace. Skip only a genuinely collinear/point-like contour.
     differences = vertices - vertices[0]
     distinct = np.flatnonzero(np.any(differences != 0, axis=1))
     if not len(distinct):
-        raise ValueError("A manual contour must enclose an area, not a point or straight line.")
+        _manual_check_cancel(cancel)
+        return np.empty((0, 2), dtype=np.int32)
     direction = differences[distinct[0]]
     cross = direction[0] * differences[:, 1] - direction[1] * differences[:, 0]
     if not np.any(cross != 0):
-        raise ValueError("A manual contour must enclose an area, not a point or straight line.")
+        _manual_check_cancel(cancel)
+        return np.empty((0, 2), dtype=np.int32)
 
     x_min, y_min = (int(v) for v in np.min(vertices, axis=0))
     x_max, y_max = (int(v) for v in np.max(vertices, axis=0))
@@ -6391,7 +6402,7 @@ class ScreenPickerApp:
     def _build_ui(self, checkpoint_path):
         tk, ttk, root = self.tk, self.ttk, self.root
         is_cryolo = getattr(self.args, "backend", "sam") == "cryolo"
-        root.title("SARU PICKER 3.0.0")
+        root.title("SARU PICKER 3.0.1")
         root.resizable(False, False)
         root.attributes("-topmost", True)
         scale = max(1.0, float(root.tk.call("tk", "scaling")) / (96 / 72))
@@ -7597,7 +7608,7 @@ from PIL import Image, ImageDraw
 
 
 APP_LOG = logging.getLogger("saru_picker")
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.0.1"
 DEFAULT_CHECKPOINT = "sam_vit_b_01ec64.pth"
 DEFAULT_CRYOLO_CHECKPOINT = "cryolo-capsids.onnx"
 ACTIVE_BACKEND = "sam"
@@ -9315,7 +9326,7 @@ class PickerApp:
     def _build_ui(self):
         tk, ttk, root = self.tk, self.ttk, self.root
         is_cryolo = getattr(self.args, "backend", "sam") == "cryolo"
-        root.title("SARU Picker 3.0.0 — review masks, then pick")
+        root.title("SARU Picker 3.0.1 — review masks, then pick")
         root.geometry("1280x900")
         root.minsize(1040, 760)
         root.columnconfigure(1, weight=1)
@@ -9335,7 +9346,7 @@ class PickerApp:
         right.grid(row=0, column=1, sticky="nsew")
         right.columnconfigure(0, weight=1)
         right.rowconfigure(1, weight=1)
-        ttk.Label(controls, text="SARU PICKER 3.0.0", font=("Arial", 17, "bold")).pack(anchor="w")
+        ttk.Label(controls, text="SARU PICKER 3.0.1", font=("Arial", 17, "bold")).pack(anchor="w")
         ttk.Label(controls, text="Capture • segment • review • pick").pack(anchor="w", pady=(0, 8))
         source = ttk.LabelFrame(controls, text="1. Image", padding=7)
         source.pack(fill="x", pady=4)
@@ -10211,7 +10222,7 @@ class PickerArgumentParser(argparse.ArgumentParser):
 
 
 def build_parser():
-    parser = PickerArgumentParser(description="SARU Picker 3.0.0: manual and model-assisted picking directly over cryoSPARC.")
+    parser = PickerArgumentParser(description="SARU Picker 3.0.1: manual and model-assisted picking directly over cryoSPARC.")
     parser.add_argument("--review", action="store_true", help="Open the optional snapshot review editor instead of the screen overlay.")
     parser.add_argument("--image", help="Open an image in the optional offline review editor.")
     parser.add_argument("--backend", choices=("sam", "cryolo"), default=None,

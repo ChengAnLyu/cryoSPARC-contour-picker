@@ -2,13 +2,14 @@
 from pathlib import Path
 import queue
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
 
-from execution import CancellationToken, CancelledOperation, CaptureGeometry, TaskResult
+from execution import CancellationToken, CancelledOperation, CaptureGeometry, TaskResult, TaskRunner
 from manual_sampling import legacy_contour_points, mask_contour_points
 from recognition import RecognitionConfig, make_candidate
 from micrograph_navigation import (NoNewMicrographError, MicrographLoadTimeoutError,
@@ -424,6 +425,14 @@ class ScreenControllerTests(unittest.TestCase):
             replacement.start()
             self.addCleanup(replacement.stop)
 
+    def _poll_worker_until_idle(self, app):
+        deadline = time.monotonic() + 3
+        while app.runner.busy and time.monotonic() < deadline:
+            app.poll()
+            time.sleep(.001)
+        self.assertFalse(app.runner.busy, "Manual worker did not finish")
+        app.poll()
+
     def test_listener_callbacks_only_enqueue_and_cancel_token(self):
         app = app_state()
         app.disabled = SimpleNamespace(get=Mock(side_effect=AssertionError("No Tk on listener")))
@@ -592,6 +601,118 @@ class ScreenControllerTests(unittest.TestCase):
         app._finish_manual()
         result = app.runner.finish()
         self.assertGreater(result["count"], 0)
+        self.assertEqual(app.desktop.captures, [])
+
+    def test_empty_manual_strokes_stay_enabled_and_next_valid_stroke_picks(self):
+        app = app_state()
+        app.runner = TaskRunner()
+        self.addCleanup(app.runner.shutdown, wait=True, timeout=3)
+        app._error = Mock(wraps=app._error)
+        app.desktop.bind_target = Mock(wraps=app.desktop.bind_target)
+        app.desktop.focus_target = Mock(side_effect=AssertionError("Manual must not change focus"))
+        strokes = [
+            [],
+            [(160, 110)],
+            [(160, 110), (180, 130)],
+            [(160, 110), (160, 110), (160, 110)],
+            [(160, 110), (180, 110), (200, 110)],
+            [(160, 110), (160, 130), (160, 150)],
+            [(160, 110), (180, 130), (200, 150), (160, 110)],
+            [(160, 110), (161, 110), (160, 111)],
+        ]
+        with patch("screen_app.play_clicks", wraps=__import__("execution").play_clicks) as playback:
+            for stroke in strokes * 2:
+                with self.subTest(stroke=stroke):
+                    if stroke:
+                        epoch = app._mouse_epoch
+                        app._manual_input(epoch, "press", *stroke[0])
+                        for point in stroke[1:]:
+                            app._manual_input(epoch, "move", *point)
+                        app._manual_input(epoch, "release", *stroke[-1])
+                    else:
+                        app._finish_manual()
+                    self._poll_worker_until_idle(app)
+                    self.assertFalse(app.disabled.get())
+                    self.assertTrue(app._manual_gate.is_set())
+                    self.assertFalse(app.drawing or app.released or app.transition)
+                    self.assertEqual(app.trace, [])
+                    self.assertIsNone(app.manual_window)
+                    self.assertFalse(app.overlay.visible)
+                    self.assertEqual(app.overlay.traces, [])
+                    self.assertEqual(app.desktop.clicks, [])
+                    self.assertEqual(app.desktop.keys, [])
+                    self.assertEqual(app.desktop.captures, [])
+                    self.assertIsNone(app.recognizer)
+                    app.desktop.bind_target.assert_not_called()
+                    app.desktop.focus_target.assert_not_called()
+                    app._error.assert_not_called()
+                    playback.assert_not_called()
+            polygon = [(150, 110), (210, 110), (210, 155), (150, 155)]
+            epoch = app._mouse_epoch
+            app._manual_input(epoch, "press", *polygon[0])
+            for point in polygon[1:]:
+                app._manual_input(epoch, "move", *point)
+            app._manual_input(epoch, "release", *polygon[-1])
+            self._poll_worker_until_idle(app)
+            expected = [tuple(point) for point in legacy_contour_points(polygon, 13)]
+            self.assertGreater(len(expected), 0)
+            self.assertEqual(app.desktop.clicks, expected)
+            self.assertFalse(app.disabled.get())
+            self.assertTrue(app._manual_gate.is_set())
+            app._error.assert_not_called()
+            app.desktop.bind_target.assert_called_once_with(42)
+            playback.assert_called_once()
+
+    def test_escape_during_empty_manual_worker_still_disables_picking(self):
+        app = app_state()
+        app.runner = TaskRunner()
+        self.addCleanup(app.runner.shutdown, wait=True, timeout=3)
+        entered, finish = threading.Event(), threading.Event()
+        self.addCleanup(finish.set)
+        def wait_then_sample(*args, **kwargs):
+            entered.set()
+            if not finish.wait(3):
+                raise RuntimeError("Manual test worker timed out")
+            return legacy_contour_points(*args, **kwargs)
+        with patch("screen_app.legacy_contour_points", side_effect=wait_then_sample):
+            epoch = app._mouse_epoch
+            app._manual_input(epoch, "press", 160, 110)
+            app._manual_input(epoch, "move", 180, 110)
+            app._manual_input(epoch, "move", 200, 110)
+            app._manual_input(epoch, "release", 200, 110)
+            self.assertTrue(entered.wait(3))
+            app._hotkey("stop")
+            app.poll()
+            finish.set()
+            self._poll_worker_until_idle(app)
+        self.assertTrue(app.disabled.get())
+        self.assertFalse(app._manual_gate.is_set())
+        self.assertEqual(app.desktop.clicks, [])
+        self.assertEqual(app.desktop.keys, [])
+        self.assertEqual(app.desktop.captures, [])
+        self.assertFalse(app.overlay.visible)
+
+    def test_manual_sampling_limit_remains_an_error_before_any_picks(self):
+        app = app_state()
+        app.runner = TaskRunner()
+        self.addCleanup(app.runner.shutdown, wait=True, timeout=3)
+        app.desktop.size = Mock(return_value=(1920, 1080))
+        app.desktop.bind_target = Mock(wraps=app.desktop.bind_target)
+        app.spacing.set(5)
+        polygon = [(110, 90), (1900, 90), (1900, 1000), (110, 1000)]
+        with self.assertLogs("saru", level="ERROR"):
+            epoch = app._mouse_epoch
+            app._manual_input(epoch, "press", *polygon[0])
+            for point in polygon[1:]:
+                app._manual_input(epoch, "move", *point)
+            app._manual_input(epoch, "release", *polygon[-1])
+            self._poll_worker_until_idle(app)
+        self.assertTrue(app.disabled.get())
+        self.assertFalse(app._manual_gate.is_set())
+        self.assertIn("More than 10,000 manual pick positions", app.status.get())
+        app.desktop.bind_target.assert_not_called()
+        self.assertEqual(app.desktop.clicks, [])
+        self.assertEqual(app.desktop.keys, [])
         self.assertEqual(app.desktop.captures, [])
 
     def test_first_press_is_not_lost_while_browser_activation_is_pending(self):

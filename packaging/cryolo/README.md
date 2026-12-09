@@ -1,4 +1,4 @@
-# SARU Picker 3.0.0 for Windows — offline inference
+# SARU Picker 3.0.1 for Windows — offline inference
 
 One application provides four detection profiles. The default remains SAM
 `capsid`. Screen capture, manual contours, overlays, sampling, cancellation and
@@ -13,13 +13,15 @@ navigation remain available.
 
 ## Install the delivered release
 
-Extract the delivered installer and model files into the same folder. Keep
-`cryolo-capsids.onnx`, `cryolo-config.json`, `capsid-profile.json` and the supplied
-icons beside `SARU-Picker-Setup-3.0.0-win64.exe`, then run Setup. If the delivery
-uses two ZIPs, extract both into the same destination and open their shared
-`SARU-Picker-3.0.0` folder.
+For an existing 3.0 installation, close SARU Picker and extract the 3.0.1
+installer ZIP. Run `SARU-Picker-Setup-3.0.1-win64.exe` using the existing
+installation folder. The installer alone retains installed private ONNX models,
+the learned appearance profile and saved detector settings. It bundles SAM
+ViT-B and the CPU inference runtimes; no model download or retraining is needed.
 
-Setup copies the application and private sidecars. Installation and recognition
+For a fresh installation, place the unchanged `cryolo-capsids.onnx`,
+`cryolo-config.json`, `capsid-profile.json` and supplied icons from the existing
+3.0.0 model bundle beside the new Setup executable. Installation and recognition
 require no network access, runtime download, Python selection or repair step.
 Launch **SARU Picker 3.0**, choose a profile in Advanced, and inspect detections
 in semi-auto mode at normal screen zoom. Each detector keeps its own model path.
@@ -44,8 +46,10 @@ sidecars at the paths above and run `SARU Picker crYOLO.exe`. The EXE and
 
 ## Upgrade and inference behavior
 
-Version remains **3.0.0**. The existing application GUID, internal executable
-name and `%LOCALAPPDATA%\Programs\SARU Picker crYOLO` folder are retained so
+Version **3.0.1** fixes manual empty gestures: an empty, point or straight-line
+contour produces no picks and leaves picking enabled for the next stroke.
+Detector behavior and trained weights are unchanged. The existing application
+GUID, internal executable name and `%LOCALAPPDATA%\Programs\SARU Picker crYOLO` folder are retained so
 Setup upgrades the previous 3.0 edition. The visible name is **SARU Picker 3.0**.
 Setup removes only this edition's obsolete bootstrap helper files and shortcuts.
 It leaves the old private Python environment, global Python, PATH and the
@@ -94,8 +98,8 @@ checkpoint's size and SHA-256. Network access is needed to prepare a build,
 not to install or use the completed application. `-TestInstaller` requires a
 disposable Windows host with permission to configure temporary firewall rules.
 
-`packaging/cryolo/windows-version.txt` sets Windows version `3.0.0.0` and display
-version `3.0.0`; Setup also declares 3.0.0. Older files directly under
+`packaging/cryolo/windows-version.txt` sets Windows version `3.0.1.0` and display
+version `3.0.1`; Setup also declares 3.0.1. Older files directly under
 `packaging/` are historical SAM build scaffolding. This release uses
 `packaging/cryolo/`. Legacy runtime setup scripts remain source-only developer
 utilities and are excluded from the distribution.
@@ -125,7 +129,7 @@ H5 checkpoints and exported models are never committed or uploaded by public CI.
 
 The installer artifact is separate from diagnostics and optional portable ZIP
 parts so each download stays within the connector size limit. Outputs include
-`SARU-Picker-Setup-3.0.0-win64.exe`, `SARU-Picker-GUI-3.0.0-win64.zip`,
+`SARU-Picker-Setup-3.0.1-win64.exe`, `SARU-Picker-GUI-3.0.1-win64.zip`,
 `SHA256SUMS.txt`, `download-manifest.json` and `build-manifest.json`.
 `source-onnx-smoke.json`, `frozen-onnx-smoke.json`,
 `installed-frozen-onnx-smoke.json` and `installed-offline-setup.json` record the

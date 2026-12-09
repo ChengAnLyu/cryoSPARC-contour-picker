@@ -12,7 +12,7 @@ from screen_app import ScreenPickerApp
 def verify(destination):
     if sys.platform != "win32":
         raise RuntimeError("Native GUI verification requires Windows.")
-    assert app.APP_VERSION == "3.0.0", app.APP_VERSION
+    assert app.APP_VERSION == "3.0.1", app.APP_VERSION
     log_path = app.setup_logging()
     shared = app._smoke_windows_runtime(log_path, screenshot_dir=destination / "ui")
     import tkinter as tk
@@ -23,7 +23,7 @@ def verify(destination):
     try:
         picker = ScreenPickerApp(root, args, log_path, app.resolve_checkpoint(backend="sam"), start_listeners=False)
         root.update()
-        assert root.title() == "SARU PICKER 3.0.0", root.title()
+        assert root.title() == "SARU PICKER 3.0.1", root.title()
         picker.open_advanced()
         root.update()
         assert picker.advanced is not None

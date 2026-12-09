@@ -39,8 +39,9 @@ def legacy_contour_points(points, spacing: int, max_points: int = 10_000,
     original slider uses 5–25. No boundary inset or image-mask rasterization is
     applied. Self-intersecting traces retain the original even/odd fill rule.
 
-    Malformed or collinear contours, an exceeded ``max_points``, or excessive
-    bounding-box work raise ValueError. Nothing is silently truncated. A true
+    Empty, short, point-like and collinear contours return an empty array.
+    Malformed coordinates, an exceeded ``max_points``, or excessive bounding-box
+    work raise ValueError. Nothing is silently truncated. A true
     ``cancel()`` raises execution.CancelledOperation, allowing TaskRunner to
     discard the entire request without publishing partial pick positions.
 
@@ -63,10 +64,12 @@ def legacy_contour_points(points, spacing: int, max_points: int = 10_000,
     try:
         vertices = np.asarray(points)
     except (TypeError, ValueError) as exc:
-        raise ValueError("A manual contour needs at least three finite numeric (x,y) points.") from exc
-    if (vertices.ndim != 2 or vertices.shape[1:] != (2,) or len(vertices) < 3
+        raise ValueError("Manual contour coordinates must be finite numeric (x,y) points.") from exc
+    if vertices.shape == (0,):
+        vertices = vertices.reshape((0, 2))
+    if (vertices.ndim != 2 or vertices.shape[1:] != (2,)
             or vertices.dtype.kind not in "iuf"):
-        raise ValueError("A manual contour needs at least three finite numeric (x,y) points.")
+        raise ValueError("Manual contour coordinates must be finite numeric (x,y) points.")
     if len(vertices) > _MANUAL_MAX_VERTICES:
         raise ValueError("The manual contour has too many vertices; draw a shorter contour.")
     with np.errstate(over="ignore", invalid="ignore"):
@@ -76,16 +79,24 @@ def legacy_contour_points(points, spacing: int, max_points: int = 10_000,
             or (vertices > integer_limit).any()):
         raise ValueError("Manual contour coordinates must be finite and fit signed 32-bit screen coordinates.")
 
+    # An ordinary click or incomplete stroke requests no automatic picks.
+    # It must not become a worker error that switches Disable Picking on.
+    if len(vertices) < 3:
+        _manual_check_cancel(cancel)
+        return np.empty((0, 2), dtype=np.int32)
+
     # A signed polygon area would incorrectly reject a valid figure-eight or
-    # bow-tie trace. Reject only a genuinely collinear/point-like contour.
+    # bow-tie trace. Skip only a genuinely collinear/point-like contour.
     differences = vertices - vertices[0]
     distinct = np.flatnonzero(np.any(differences != 0, axis=1))
     if not len(distinct):
-        raise ValueError("A manual contour must enclose an area, not a point or straight line.")
+        _manual_check_cancel(cancel)
+        return np.empty((0, 2), dtype=np.int32)
     direction = differences[distinct[0]]
     cross = direction[0] * differences[:, 1] - direction[1] * differences[:, 0]
     if not np.any(cross != 0):
-        raise ValueError("A manual contour must enclose an area, not a point or straight line.")
+        _manual_check_cancel(cancel)
+        return np.empty((0, 2), dtype=np.int32)
 
     x_min, y_min = (int(v) for v in np.min(vertices, axis=0))
     x_max, y_max = (int(v) for v in np.max(vertices, axis=0))

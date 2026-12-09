@@ -1,4 +1,15 @@
-# SARU Picker 2.9.0 for Windows
+# SARU Picker 3.0.1 for Windows
+
+For the current four-profile edition, close SARU Picker and run
+**SARU-Picker-Setup-3.0.1-win64.exe** using the existing 3.0 installation folder.
+Installed private models, the appearance profile and saved settings are retained.
+Empty, point or straight-line manual contours now leave picking enabled for the
+next stroke. The trained models and detector settings are unchanged.
+See [current installation instructions](packaging/cryolo/README.md).
+
+The following sections document the separate historical SAM-only edition.
+
+## SARU Picker 2.9.0 for Windows
 
 Install **SARU-Picker-Setup-2.9.0-win64.exe**, then open **SARU Picker** from the Start menu or desktop shortcut. This x64 CPU edition includes Python, its libraries, and the original SAM ViT-B checkpoint. No separate Python or model setup is needed. It upgrades the existing SARU Picker installation.
 
